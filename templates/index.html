@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DP-ML Shield · Privacy-Preserving Machine Learning</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card2: #1c2129;
+    --border: #30363d;
+    --accent1: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --danger: #ef4444;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      radial-gradient(ellipse 80% 40% at 15% 20%, rgba(124,58,237,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 75%, rgba(0,212,255,0.08) 0%, transparent 60%);
+  }
+
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem;
+    height: 64px;
+    background: rgba(13,17,23,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 0.75rem;
+    font-family: var(--font-head); font-size: 1.25rem; font-weight: 800;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+
+  .nav-pills { display: flex; gap: 0.5rem; }
+
+  .nav-pill {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    font-family: var(--font-mono); font-size: 0.72rem;
+    color: var(--muted);
+    cursor: pointer; background: none;
+    transition: all 0.2s;
+  }
+  .nav-pill:hover, .nav-pill.active {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    background: rgba(0,212,255,0.06);
+  }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  .hero { text-align: center; padding: 3.5rem 1rem 2.5rem; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.35rem 1rem;
+    border: 1px solid var(--accent2);
+    border-radius: 20px;
+    font-size: 0.7rem; color: var(--accent2);
+    margin-bottom: 1.5rem;
+    background: rgba(124,58,237,0.08);
+  }
+
+  .hero h1 {
+    font-family: var(--font-head);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 800;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    background: linear-gradient(90deg, #fff 30%, var(--accent1));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .hero p {
+    color: var(--muted); font-size: 0.95rem; max-width: 600px; margin: 0 auto 2rem;
+    line-height: 1.7;
+  }
+
+  .stats-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem; margin-bottom: 2rem;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: var(--font-head); font-size: 2rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent1), var(--accent3));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 0.25rem; }
+
+  .tabs {
+    display: flex; gap: 0; border-bottom: 1px solid var(--border);
+    margin-bottom: 2rem; overflow-x: auto;
+  }
+
+  .tab {
+    padding: 0.85rem 1.5rem;
+    font-family: var(--font-mono); font-size: 0.8rem;
+    color: var(--muted); cursor: pointer; background: none; border: none;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent1); border-bottom-color: var(--accent1); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-title {
+    font-family: var(--font-head); font-size: 1rem; font-weight: 700;
+    margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .control-group { margin-bottom: 1.25rem; }
+
+  label {
+    display: block; font-size: 0.72rem; color: var(--muted);
+    margin-bottom: 0.4rem; text-transform: uppercase; letter-spacing: 0.05em;
+  }
+
+  .slider-wrap { display: flex; align-items: center; gap: 0.75rem; }
+
+  input[type=range] {
+    flex: 1; height: 4px; background: var(--border); border-radius: 2px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%; cursor: pointer;
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    border: 2px solid var(--bg);
+  }
+
+  .slider-val {
+    min-width: 50px; text-align: right;
+    font-size: 0.85rem; color: var(--accent1); font-weight: 700;
+  }
+
+  select, input[type=number] {
+    width: 100%;
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-mono); font-size: 0.82rem;
+    padding: 0.6rem 0.85rem;
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.7rem 1.5rem;
+    border-radius: 8px;
+    font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700;
+    cursor: pointer; border: none;
+    width: 100%;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent2), var(--accent1));
+    color: #fff;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+
+  .metrics-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.75rem; margin-bottom: 1.25rem;
+  }
+
+  .metric {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem;
+    text-align: center;
+  }
+
+  .metric-val { font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; }
+  .metric-label { font-size: 0.65rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .privacy-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700;
+    border: 1px solid;
+  }
+  .privacy-high   { border-color: var(--accent3); color: var(--accent3); background: rgba(16,185,129,0.08); }
+  .privacy-medium { border-color: var(--accent4); color: var(--accent4); background: rgba(245,158,11,0.08); }
+  .privacy-low    { border-color: var(--danger);  color: var(--danger);  background: rgba(239,68,68,0.08); }
+
+  .chart-box {
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    min-height: 360px;
+  }
+
+  .explain-panel {
+    background: var(--card2);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 1rem 1.25rem;
+    margin-top: 1rem;
+    font-size: 0.8rem; color: var(--muted); line-height: 1.7;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(0,212,255,0.3);
+    border-top-color: var(--accent1);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed; bottom: 1.5rem; right: 1.5rem;
+    padding: 0.75rem 1.25rem;
+    background: var(--card); border: 1px solid var(--accent3);
+    border-radius: 8px; font-size: 0.8rem; color: var(--accent3);
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.3s; z-index: 1000;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="#">
+    <div class="logo-icon">🔐</div>
+    DP-ML Shield
+  </a>
+  <div class="nav-pills">
+    <button class="nav-pill active" onclick="switchTab(event,'train')">Train</button>
+    <button class="nav-pill" onclick="switchTab(event,'compare')">Compare</button>
+    <button class="nav-pill" onclick="switchTab(event,'predict')">Predict</button>
+    <button class="nav-pill" onclick="switchTab(event,'theory')">Theory</button>
+  </div>
+</nav>
+
+<main>
+  <div class="hero">
+    <div class="hero-badge">🏥 Healthcare · Diabetes Prediction · Differential Privacy</div>
+    <h1>Privacy-Preserving<br>Machine Learning</h1>
+    <p>Train logistic regression with formal differential privacy guarantees using the Pima Indians Diabetes Dataset. Explore the trade-off between privacy (ε) and model utility.</p>
+  </div>
+
+  <div class="stats-row" id="statsRow">
+    <!-- Populated by Flask -->
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tab-train" onclick="switchTab(event,'train')">⚙️ Train Model</button>
+    <button class="tab" id="tab-compare" onclick="switchTab(event,'compare')">📊 Compare ε Values</button>
+    <button class="tab" id="tab-predict" onclick="switchTab(event,'predict')">🩺 Predict</button>
+    <button class="tab" id="tab-theory" onclick="switchTab(event,'theory')">📖 Theory</button>
+  </div>
+
+  <!-- TRAIN TAB -->
+  <div class="tab-content active" id="content-train">
+    <div class="grid-2">
+      <!-- Controls -->
+      <div>
+        <div class="card">
+          <div class="card-title">🎛️ Training Configuration</div>
+
+          <div class="control-group">
+            <label>Privacy Budget (ε) — lower = more private</label>
+            <div class="slider-wrap">
+              <input type="range" id="epsilonSlider" min="0.1" max="10" step="0.1" value="1.0"
+                     oninput="updateEpsDisplay(this.value)">
+              <span class="slider-val" id="epsilonDisplay">1.0</span>
+            </div>
+            <div id="privacyScaleBar" style="margin-top:0.75rem;"></div>
+          </div>
+
+          <div class="control-group">
+            <label>Noise Mechanism</label>
+            <select id="mechanismSelect">
+              <option value="gaussian">Gaussian Mechanism (ε,δ)-DP</option>
+              <option value="laplace">Laplace Mechanism (ε)-DP</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label>Training Epochs</label>
+            <div class="slider-wrap">
+              <input type="range" id="epochsSlider" min="20" max="200" step="10" value="80"
+                     oninput="document.getElementById('epochsDisplay').textContent=this.value">
+              <span class="slider-val" id="epochsDisplay">80</span>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label>Learning Rate</label>
+            <select id="lrSelect">
+              <option value="0.01">0.01 — Conservative</option>
+              <option value="0.05" selected>0.05 — Standard</option>
+              <option value="0.1">0.10 — Aggressive</option>
+            </select>
+          </div>
+
+          <button class="btn btn-primary" id="trainBtn" onclick="trainModel()" style="width:100%">
+            🚀 Train with DP
+          </button>
+        </div>
+
+        <div class="card" id="resultCard" style="display:none">
+          <div class="card-title">📈 Training Results</div>
+          <div class="metrics-grid" id="metricsGrid"></div>
+          <div id="privacyBadgeWrap" style="margin-bottom:1rem;"></div>
+          <div class="explain-panel" id="resultExplain"></div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div>
+        <div class="card">
+          <div class="card-title">📉 Training Loss Convergence</div>
+          <div class="chart-box" id="lossCurveChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🎲 Noise Distribution</div>
+          <div class="chart-box" id="noiseDemoChart"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Tab -->
+  <div class="tab-content" id="content-compare">
+    <div class="card">
+      <div class="card-title">📊 Multi-ε Comparison</div>
+      <div style="display:flex;gap:0.75rem;align-items:center;margin-bottom:1rem;">
+        <select id="compareMechanism">
+          <option value="gaussian">Gaussian</option>
+          <option value="laplace">Laplace</option>
+        </select>
+        <button class="btn btn-primary" id="compareBtn" onclick="runComparison()">▶ Run Analysis</button>
+      </div>
+      <div id="compareLoading" style="display:none;text-align:center;padding:3rem;">
+        <div class="spinner" style="width:32px;height:32px;border-width:3px;"></div>
+        <p style="margin-top:1rem;color:var(--muted);">Training 6 models… please wait</p>
+      </div>
+      <div id="compareResults" style="display:none;">
+        <div class="chart-box" id="accEpsChart" style="min-height:380px;"></div>
+        <div class="grid-2" style="margin-top:1rem;">
+          <div class="chart-box" id="radarChart" style="min-height:380px;"></div>
+          <div class="chart-box" id="noiseDistChart" style="min-height:380px;"></div>
+        </div>
+        <div class="chart-box" id="lossCompareChart" style="min-height:350px;margin-top:1rem;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Predict and Theory tabs can be added from your original code if needed -->
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// Utility
+const $ = id => document.getElementById(id);
+
+function showToast(msg, color='var(--accent3)') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.borderColor = color;
+  t.style.color = color;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function switchTab(e, name) {
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.tab, .nav-pill').forEach(b => b.classList.remove('active'));
+  $('content-' + name).classList.add('active');
+  if ($('tab-' + name)) $('tab-' + name).classList.add('active');
+  if (e && e.target) e.target.classList.add('active');
+}
+
+function renderPlotly(containerId, figJson) {
+  if (!figJson) {
+    $(containerId).innerHTML = `<div style="color:var(--muted);padding:60px;text-align:center;">No chart data</div>`;
+    return;
+  }
+  try {
+    const fig = JSON.parse(figJson);
+    Plotly.react($(containerId), fig.data || [], fig.layout || {}, {
+      responsive: true,
+      displayModeBar: false
+    });
+  } catch (e) {
+    console.error("Plotly error:", e);
+    $(containerId).innerHTML = `<div style="color:#ef4444;padding:60px;text-align:center;">Chart failed to render</div>`;
+  }
+}
+
+// Privacy Scale
+function updateEpsDisplay(val) {
+  val = parseFloat(val);
+  $('epsilonDisplay').textContent = val.toFixed(1);
+  renderPrivacyScale('privacyScaleBar', val);
+  loadNoiseDemo(val, $('mechanismSelect').value);
+}
+
+function renderPrivacyScale(containerId, eps) {
+  const container = $(containerId);
+  container.innerHTML = `
+    <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-bottom:8px;">
+      ${['#7c3aed','#8b5cf6','#f59e0b','#f97316','#ef4444'].map((c,i) => 
+        `<div style="flex:1;background:${c};opacity:${(i+1)/5 <= (eps/10) ? 1 : 0.3}"></div>`
+      ).join('')}
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:0.65rem;color:var(--muted);">
+      <span>🔒 High Privacy</span><span>⚖️ Balanced</span><span>🔓 Low Privacy</span>
+    </div>`;
+}
+
+async function loadNoiseDemo(eps, mech) {
+  try {
+    const res = await fetch('/api/noise_demo', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({epsilon: parseFloat(eps), mechanism: mech})
+    });
+    const d = await res.json();
+    renderPlotly('noiseDemoChart', d.chart);
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+// Main Training Function
+async function trainModel() {
+  const btn = $('trainBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Training…';
+
+  const epsilon = parseFloat($('epsilonSlider').value);
+  const mechanism = $('mechanismSelect').value;
+  const epochs = parseInt($('epochsSlider').value);
+  const lr = parseFloat($('lrSelect').value);
+
+  try {
+    const res = await fetch('/api/train', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({epsilon, mechanism, n_epochs: epochs, lr})
+    });
+
+    const data = await res.json();
+
+    // Show results
+    $('resultCard').style.display = 'block';
+
+    // Metrics
+    const metrics = [
+      {label:'Accuracy', val:data.accuracy+'%', cls:'c1'},
+      {label:'AUC-ROC',  val:data.auc_roc+'%',  cls:'c2'},
+      {label:'Precision',val:data.precision+'%', cls:'c3'},
+      {label:'Recall',   val:data.recall+'%',    cls:'c4'},
+      {label:'F1-Score', val:data.f1_score+'%',  cls:'c5'},
+    ];
+    $('metricsGrid').innerHTML = metrics.map(m => 
+      `<div class="metric"><div class="metric-val ${m.cls}">${m.val}</div><div class="metric-label">${m.label}</div></div>`
+    ).join('');
+
+    const lvl = data.privacy_level || "Moderate Privacy";
+    const cls = lvl.includes('High') ? 'privacy-high' : lvl.includes('Moderate') ? 'privacy-medium' : 'privacy-low';
+    $('privacyBadgeWrap').innerHTML = `<span class="privacy-badge ${cls}">🔐 ${lvl}</span>`;
+
+    $('resultExplain').innerHTML = `
+      Trained with <strong>ε = ${epsilon}</strong> using <strong>${mechanism.toUpperCase()} mechanism</strong>.<br><br>
+      Accuracy: <strong>${data.accuracy}%</strong> | Privacy Level: <strong>${lvl}</strong>
+    `;
+
+    // Render Loss Curve
+    if (data.loss_history && data.loss_history.length > 0) {
+      renderPlotly('lossCurveChart', JSON.stringify({
+        data: [{
+          x: Array.from({length: data.loss_history.length}, (_,i) => i+1),
+          y: data.loss_history,
+          mode: 'lines',
+          line: {color: '#00d4ff', width: 3.5},
+          name: `ε = ${epsilon}`
+        }],
+        layout: {
+          title: "Training Loss Convergence",
+          xaxis: {title: "Epoch"},
+          yaxis: {title: "Binary Cross Entropy Loss"},
+          paper_bgcolor: "#161b22",
+          plot_bgcolor: "#161b22",
+          font: {color: "#e6edf3", family: "'Space Mono', monospace"},
+          margin: {l:60, r:30, t:70, b:60}
+        }
+      }));
+    }
+
+    showToast('✓ Model trained successfully!', '#10b981');
+
+  } catch(err) {
+    showToast('Training failed: ' + err.message, 'var(--danger)');
+    console.error(err);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '🚀 Train with DP';
+}
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  renderPrivacyScale('privacyScaleBar', 1.0);
+  loadNoiseDemo(1.0, 'gaussian');
+});
+</script>
+</body>
+</html>
